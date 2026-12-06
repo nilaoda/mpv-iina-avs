@@ -1,11 +1,10 @@
 diff --git a/include/mpv/render.h b/include/mpv/render.h
-index 99aadeb5d837d..51505f2f9b043 100644
 --- a/include/mpv/render.h
 +++ b/include/mpv/render.h
-@@ -422,6 +422,16 @@ typedef enum mpv_render_param_type {
-      * See MPV_RENDER_PARAM_SW_STRIDE for alignment requirements.
+@@ -435,6 +435,16 @@
+      * Type: mpv_d3d11_fbo*
       */
-     MPV_RENDER_PARAM_SW_POINTER = 20,
+     MPV_RENDER_PARAM_D3D11_FBO = 22,
 +    /**
 +     * The name of the render backend to use. Valid for mpv_render_context_create().
 +     *
@@ -15,7 +14,7 @@ index 99aadeb5d837d..51505f2f9b043 100644
 +     *   "gpu" (default)
 +     *   "gpu-next"
 +     */
-+    MPV_RENDER_PARAM_BACKEND = 21,
++    MPV_RENDER_PARAM_BACKEND = 23,
  } mpv_render_param_type;
  
  /**

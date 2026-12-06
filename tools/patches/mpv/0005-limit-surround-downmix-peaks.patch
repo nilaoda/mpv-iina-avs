@@ -1,11 +1,11 @@
 diff --git a/DOCS/man/options.rst b/DOCS/man/options.rst
-index fa71dc0..a8c728b 100644
 --- a/DOCS/man/options.rst
 +++ b/DOCS/man/options.rst
-@@ -5239,6 +5239,17 @@ libavfilter, within the system audio API resampler, or any other places).
+@@ -5446,6 +5446,17 @@
+     If downmix happens outside of mpv for some reason, or in the decoder
      (decoder downmixing), or in the audio output (system mixer), this has no
      effect.
-
++
 +``--audio-limit-downmix=<yes|no>``
 +    Limit sample peaks when known-layout surround PCM is downmixed to mono or
 +    stereo (default: no). Downmix in floating point, apply a linked look-ahead
@@ -16,10 +16,9 @@ index fa71dc0..a8c728b 100644
 +    Explicit ``--audio-normalize-downmix=yes`` retains the original normalized
 +    matrix and disables this limiter. This does not repair clipping already
 +    present in the source or guard against gain applied later by the output.
-+
+
  ``--audio-resample-max-output-size=<length>``
      Limit maximum size of audio frames filtered at once, in ms (default: 40).
-     The output size size is limited in order to make resample speed changes
 diff --git a/filters/f_autoconvert.c b/filters/f_autoconvert.c
 index e045d74..a2e3441 100644
 --- a/filters/f_autoconvert.c

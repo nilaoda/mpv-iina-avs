@@ -1,17 +1,3 @@
-diff --git a/player/screenshot.c b/player/screenshot.c
-index c733a2bdb14909b24d476f2e277de0f5b4ef5def..06298c1957f8d9e5f97c75138c1de3344295b20f 100644
---- a/player/screenshot.c
-+++ b/player/screenshot.c
-@@ -377,7 +377,8 @@ static struct mp_image *screenshot_get(struct MPContext *mpctx, int mode,
-     }
- 
-     // vo_get_current_frame() can return a hardware frame, which we have to download first.
--    if (image && image->fmt.flags & MP_IMGFLAG_HWACCEL) {
-+    if (image && (IMGFMT_IS_HWACCEL(image->imgfmt) ||
-+                  (image->fmt.flags & MP_IMGFLAG_HWACCEL))) {
-         struct mp_image *nimage = mp_image_hw_download(image, NULL);
-         talloc_free(image);
-         if (!nimage)
 diff --git a/video/image_writer.c b/video/image_writer.c
 index f3c9777026c6082fa86a572838fc6f58687f7c92..592b6d7d6aa0b59335deaf3d3a7d1c0af71bdedb 100644
 --- a/video/image_writer.c

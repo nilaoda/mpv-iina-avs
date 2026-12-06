@@ -19,6 +19,8 @@ AV3A demuxer/parser/container handling draws from [openharmony/third_party_ffmpe
   - repository overview and build notes
 - `tools/common.sh`
   - shared environment defaults, paths, and helper functions
+- `tools/build_libplacebo_macos.sh`
+  - builds the pinned libplacebo used by both FFmpeg and mpv
 - `tools/build_ffmpeg_prefix_macos.sh`
   - fetches and patches FFmpeg / `davs2-10bit`, then builds the FFmpeg prefix
 - `tools/package_ffmpeg_cli_bundle_macos.sh`
@@ -63,8 +65,14 @@ AV3A demuxer/parser/container handling draws from [openharmony/third_party_ffmpe
 Run:
 
 ```bash
+./tools/build_libplacebo_macos.sh
 ./tools/build_ffmpeg_prefix_macos.sh
 ```
+
+The first step builds libplacebo 7.387.0 into its own prefix. This also supplies
+mpv 0.42's required version on Intel, where the pinned Homebrew snapshot still
+provides libplacebo 7.360.1. Both FFmpeg and mpv use the new prefix through
+`PKG_CONFIG_PATH`.
 
 This script:
 
@@ -123,7 +131,7 @@ Run:
 ```
 
 This script links mpv against the patched FFmpeg prefix from the previous step and installs it into a separate mpv prefix.
-It also applies the local mpv patch stack on top of `mpv v0.41.0`, including a vendored `libmpv` `gpu-next` backend patch derived from [mpv-player/mpv#16818](https://github.com/mpv-player/mpv/pull/16818) for Dolby Vision Profile 5 experiments in IINA.
+It also applies the local mpv patch stack on top of `mpv v0.42.0`, including a vendored `libmpv` `gpu-next` backend patch derived from [mpv-player/mpv#16818](https://github.com/mpv-player/mpv/pull/16818) for Dolby Vision Profile 5 experiments in IINA.
 
 Default output:
 
@@ -165,11 +173,12 @@ Run:
 
 Execution order:
 
-1. `build_ffmpeg_prefix_macos.sh`
-2. `package_ffmpeg_cli_bundle_macos.sh`
-3. `build_mpv_macos.sh`
-4. `package_iina_bundle_macos.sh`
-5. `validate_media_stack_macos.sh`
+1. `build_libplacebo_macos.sh`
+2. `build_ffmpeg_prefix_macos.sh`
+3. `package_ffmpeg_cli_bundle_macos.sh`
+4. `build_mpv_macos.sh`
+5. `package_iina_bundle_macos.sh`
+6. `validate_media_stack_macos.sh`
 
 ### Building for x86-64 (Intel)
 
@@ -328,6 +337,14 @@ media bundle before building the matching IINA change.
   - routes playback-speed changes to the mixing resampler only
   - preserves explicit dithering settings at the final sample-format conversion
 
+- `tools/patches/mpv/0006-share-gpu-next-tone-mapping-options.patch`
+  - shares mpv 0.42's native gpu-next option definitions with the libmpv backend
+  - forwards the tone-mapping constants, HDR mastering clip, and film strength
+  - preserves IINA's existing parameter override and invalidates cached paused
+    frames before applying live rendering changes
+  - the backend selector uses render parameter 23; 21 and 22 belong to upstream
+    D3D11. IINA must use the matching headers and rebuilt libmpv together.
+
 ### AVS decode and seek fixes
 
 - `tools/patches/ffmpeg/0007-libdavs2-reset-reference-state-on-seek.patch`
@@ -403,7 +420,8 @@ clang -Wno-deprecated-declarations -I"$WORK_ROOT/iina-bundle/include" \
 
 Set `WORK_ROOT` to an absolute build directory before running these commands.
 The test saves 640×360 RGBA frames and checks pixel equality across live option
-changes. It covers the renderer; full IINA window/display switching still needs
+changes, including mpv 0.42 tone-mapping exposure and named/custom target gamuts.
+It covers the renderer; full IINA window/display switching still needs
 an app build and interactive testing.
 
 ## Performance
@@ -421,11 +439,13 @@ Defined in `tools/common.sh`:
 - `WORK_ROOT=.work`
 - `ARTIFACT_ROOT=artifacts`
 - `FFMPEG_VERSION=9.0.2`
-- `MPV_REF=v0.41.0`
+- `MPV_REF=v0.42.0`
+- `LIBPLACEBO_VERSION=7.387.0`
 - `LICENSE_FLAVOR=gpl`
 - `TARGET_ARCH=arm64`
 - `FFMPEG_PREFIX=$WORK_ROOT/ffmpeg-prefix`
 - `MPV_PREFIX=$WORK_ROOT/mpv-prefix`
+- `LIBPLACEBO_PREFIX=$WORK_ROOT/libplacebo-prefix`
 - `SOURCE_ROOT=.work/src`
 
 Useful overrides:
@@ -455,7 +475,7 @@ Common outputs include:
 - `ffmpeg-cli-bundle-macos-{arch}-gpl-ffmpeg-9.0.2.zip`
   - CLI test bundle for direct AVS+ / AVS2 decoder and filter validation
   - `{arch}` is `arm64` or `x86_64` depending on the build target
-- `iina-mpv-bundle-macos-{arch}-gpl-ffmpeg-9.0.2-mpv-v0.41.0.zip`
+- `iina-mpv-bundle-macos-{arch}-gpl-ffmpeg-9.0.2-mpv-v0.42.0.zip`
   - dylib bundle for IINA / `deps/lib`
 - `ffmpeg-cli-bundle-manifest.txt`
   - dependency report for the CLI bundle

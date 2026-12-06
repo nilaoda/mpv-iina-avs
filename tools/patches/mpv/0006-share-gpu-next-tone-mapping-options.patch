@@ -1,0 +1,180 @@
+diff --git a/video/out/vo_gpu_next.c b/video/out/vo_gpu_next.c
+--- a/video/out/vo_gpu_next.c
++++ b/video/out/vo_gpu_next.c
+@@ -50,6 +50,7 @@
+ #include "gpu/video_shaders.h"
+ #include "sub/osd.h"
+ #include "gpu_next/context.h"
++#include "gpu_next/options.h"
+
+ #if HAVE_GL && defined(PL_HAVE_OPENGL)
+ #include <libplacebo/opengl.h>
+@@ -85,12 +86,6 @@
+     const struct pl_hook *hook;
+ };
+
+-struct user_lut {
+-    char *opt;
+-    char *path;
+-    int type;
+-    struct pl_custom_lut *lut;
+-};
+
+ struct frame_info {
+     int count;
+@@ -186,23 +181,6 @@
+ static void update_render_options(struct vo *vo);
+ static void update_lut(struct priv *p, struct user_lut *lut);
+
+-struct gl_next_opts {
+-    struct pl_tone_map_constants tone_constants;
+-    bool delayed_peak;
+-    int sub_hdr_peak;
+-    int image_subs_hdr_peak;
+-    int border_background;
+-    float background_blur_radius;
+-    float corner_rounding;
+-    bool inter_preserve;
+-    struct user_lut lut;
+-    struct user_lut image_lut;
+-    struct user_lut target_lut;
+-    int target_hint;
+-    int target_hint_mode;
+-    bool target_hint_strict;
+-    char **raw_opts;
+-};
+
+ const struct m_opt_choice_alternatives lut_types[] = {
+     {"auto",        PL_LUT_UNKNOWN},
+diff --git a/video/out/gpu_next/video.c b/video/out/gpu_next/video.c
+--- a/video/out/gpu_next/video.c
++++ b/video/out/gpu_next/video.c
+@@ -30,6 +30,7 @@
+ #include "video/mp_image.h"                // for mp_image, mp_image_params
+ #include "video/mp_image_pool.h"           // for mp_image_hw_download
+ #include "video/out/gpu/video.h"           // for gl_video_opts, gl_video_conf
++#include "video/out/gpu_next/options.h"
+ #include "video/out/gpu_next/ra.h"         // for ra_next_find_fmt, ra_next_...
+ #include "video/out/opengl/gl_headers.h"   // for GL_R8, GL_RG, GL_R16, ...
+ #include "video/out/vo.h"                  // for vo_frame
+@@ -96,6 +97,7 @@
+     double last_pts;       // Last presentation timestamp we rendered at, for redraws.
+     bool want_reset;       // Flush queue/cache before accepting the next timeline.
+     struct m_config_cache *opts_cache;
++    struct m_config_cache *next_opts_cache;
+     pl_log pllog;
+     pl_options pars;
+     pl_icc_object icc_profile; // Profile supplied by the Render API.
+@@ -302,9 +304,11 @@
+         return;
+
+     bool changed = m_config_cache_update(p->opts_cache);
++    changed |= m_config_cache_update(p->next_opts_cache);
+
+     pl_options pars = p->pars;
+     const struct gl_video_opts *opts = p->opts_cache->opts;
++    const struct gl_next_opts *next_opts = p->next_opts_cache->opts;
+
+     update_icc_options(p, opts->icc_opts);
+
+@@ -360,6 +364,8 @@
+     };
+
+     pars->color_map_params.tone_mapping_function = tone_map_funs[opts->tone_map.curve];
++    pars->color_map_params.tone_constants = next_opts->tone_constants;
++    // Preserve IINA's existing tone-mapping parameter override.
+     pars->color_map_params.tone_mapping_param = opts->tone_map.curve_param;
+     if (isnan(pars->color_map_params.tone_mapping_param))
+         pars->color_map_params.tone_mapping_param = 0.0;
+@@ -368,6 +374,8 @@
+     pars->color_map_params.contrast_smoothness = opts->tone_map.contrast_smoothness;
+     pars->color_map_params.visualize_lut = opts->tone_map.visualize;
+     pars->color_map_params.gamut_mapping = gamut_modes[opts->tone_map.gamut_mode];
++    pars->color_map_params.mastering_clip = opts->tone_map.mastering_clip;
++    pars->color_map_params.film_strength = opts->tone_map.film_strength;
+
+     pars->params.dither_params = NULL;
+     pars->params.error_diffusion = NULL;
+@@ -464,10 +472,11 @@
+         apply_target_contrast(p, &target->color, min_luma);
+
+     if (opts->target_gamut) {
+-        const struct pl_raw_primaries *gamut = pl_raw_primaries_get(opts->target_gamut);
+-        const struct pl_raw_primaries *container =
+-            pl_raw_primaries_get(target->color.primaries);
+-        target->color.hdr.prim = pl_primaries_clip(gamut, container);
++        struct pl_raw_primaries gamut;
++        if (mp_parse_raw_primaries(p->log, opts->target_gamut, &gamut) >= 0) {
++            target->color.hdr.prim = pl_primaries_clip(&gamut,
++                pl_raw_primaries_get(target->color.primaries));
++        }
+     }
+
+     int dither_depth = opts->dither_depth > 0 ? opts->dither_depth : target_depth;
+@@ -900,9 +909,10 @@
+
+     p->global = global;
+     p->opts_cache = m_config_cache_alloc(p, global, &gl_video_conf);
++    p->next_opts_cache = m_config_cache_alloc(p, global, &gl_next_conf);
+     p->pars = pl_options_alloc(p->pllog);
+     p->icc_params = pl_icc_default_params;
+-    if (!p->opts_cache || !p->pars) {
++    if (!p->opts_cache || !p->next_opts_cache || !p->pars) {
+         ra_next_queue_destroy(&p->queue);
+         pl_options_free(&p->pars);
+         talloc_free(p);
+@@ -1096,6 +1106,8 @@
+ {
+     if (!p || !p->ra || !p->queue || !target_tex)
+         return;
++    // Apply option changes before resetting caches and acquiring queued frames.
++    update_render_options(p);
+     const struct gl_video_opts *opts = p->opts_cache->opts;
+     bool can_interpolate = frame && opts->interpolation && frame->display_synced &&
+                            !frame->still && frame->num_frames > 1;
+@@ -1177,7 +1189,6 @@
+         representative_img = queue_mix.frames[0]->user_data;
+     }
+
+-    update_render_options(p);
+     target_frame.color = get_default_libmpv_target_csp(p);
+     apply_target_options(p, &target_frame,
+                          representative_img ? representative_img->params.color.hdr.min_luma : 0.0f,
+diff --git a/video/out/gpu_next/options.h b/video/out/gpu_next/options.h
+new file mode 100644
+--- /dev/null
++++ b/video/out/gpu_next/options.h
+@@ -0,0 +1,33 @@
++#pragma once
++
++#include <stdbool.h>
++#include <libplacebo/tone_mapping.h>
++
++struct pl_custom_lut;
++
++struct user_lut {
++    char *opt;
++    char *path;
++    int type;
++    struct pl_custom_lut *lut;
++};
++
++struct gl_next_opts {
++    struct pl_tone_map_constants tone_constants;
++    bool delayed_peak;
++    int sub_hdr_peak;
++    int image_subs_hdr_peak;
++    int border_background;
++    float background_blur_radius;
++    float corner_rounding;
++    bool inter_preserve;
++    struct user_lut lut;
++    struct user_lut image_lut;
++    struct user_lut target_lut;
++    int target_hint;
++    int target_hint_mode;
++    bool target_hint_strict;
++    char **raw_opts;
++};
++
++extern const struct m_sub_options gl_next_conf;
