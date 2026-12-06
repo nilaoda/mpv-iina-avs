@@ -222,6 +222,31 @@ int main(int argc, char **argv)
     snapshot("recovered", current);
     compare("valid file recovers after failures", p3, current, true);
 
+    // mpv 0.42 stores these parameters in a separate gpu-next option group.
+    set_option("icc-profile", "");
+    set_option("tone-mapping", "linear");
+    set_option("tone-mapping-exposure", "0.5");
+    snapshot("exposure-low", none);
+    set_option("tone-mapping-exposure", "2.0");
+    snapshot("exposure-high", p3);
+    compare("live tone-mapping exposure changes RGB output", none, p3, false);
+    set_option("tone-mapping-exposure", "0.5");
+    snapshot("exposure-restored", current);
+    compare("restoring exposure restores RGB output", none, current, true);
+
+    set_option("tone-mapping-param", "2.0");
+    snapshot("legacy-exposure", current);
+    compare("legacy IINA parameter override remains effective", p3, current, true);
+    set_option("tone-mapping-param", "default");
+    snapshot("legacy-restored", current);
+    compare("clearing legacy override restores new exposure", none, current, true);
+
+    set_option("target-gamut", "bt.709");
+    snapshot("named-gamut", none);
+    set_option("target-gamut", "0.64,0.33,0.30,0.60,0.15,0.06,0.3127,0.3290");
+    snapshot("custom-gamut", current);
+    compare("named and custom BT.709 primaries match", none, current, true);
+
     free(none); free(p3); free(srgb); free(current);
     mpv_render_context_free(renderer);
     mpv_terminate_destroy(mpv);

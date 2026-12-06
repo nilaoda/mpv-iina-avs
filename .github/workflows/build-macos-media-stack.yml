@@ -16,7 +16,8 @@ on:
 env:
   FFMPEG_VERSION: '9.0.2'
   LICENSE_FLAVOR: 'gpl'
-  MPV_REF: 'v0.41.0'
+  MPV_REF: 'v0.42.0'
+  LIBPLACEBO_VERSION: '7.387.0'
   AV3A_GIT_REF: 'e7d244d29454eb04c968cd98a30587303a9c15f8'
   # Compatible snapshot before Intel/Sonoma bottle support ended in September 2026.
   X86_HOMEBREW_BREW_REF: 'a9838079e633de36cc8a8ecacf6e545adac73ee1'

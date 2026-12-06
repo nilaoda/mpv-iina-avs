@@ -26,11 +26,11 @@ rm -rf "$BUNDLE_ROOT"
 mkdir -p "$BUNDLE_ROOT"
 
 log "Collecting dylibs into bundle"
-ruby "$REPO_ROOT/tools/collect_dylibs.rb" "$BUNDLE_ROOT" "$FFMPEG_PREFIX" "$MPV_PREFIX" "$BREW_PREFIX" "$LIBMPV_PATH"
+ruby "$REPO_ROOT/tools/collect_dylibs.rb" "$BUNDLE_ROOT" "$FFMPEG_PREFIX" "$MPV_PREFIX" "$LIBPLACEBO_PREFIX" "$BREW_PREFIX" "$LIBMPV_PATH"
 
 # IINA also calls FFmpeg directly, including libraries libmpv may not link.
 for library in avcodec avdevice avfilter avformat avutil swresample swscale; do
-  ruby "$REPO_ROOT/tools/collect_dylibs.rb" "$BUNDLE_ROOT" "$FFMPEG_PREFIX" "$MPV_PREFIX" "$BREW_PREFIX" "$FFMPEG_PREFIX/lib/lib${library}.dylib"
+  ruby "$REPO_ROOT/tools/collect_dylibs.rb" "$BUNDLE_ROOT" "$FFMPEG_PREFIX" "$MPV_PREFIX" "$LIBPLACEBO_PREFIX" "$BREW_PREFIX" "$FFMPEG_PREFIX/lib/lib${library}.dylib"
 done
 
 # Ship the exact public headers used to build these libraries.

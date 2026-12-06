@@ -22,7 +22,7 @@ rm -rf "$BUNDLE_ROOT"
 mkdir -p "$BUNDLE_ROOT"
 
 log "Collecting FFmpeg CLI bundle"
-package_prefixes=("$FFMPEG_PREFIX")
+package_prefixes=("$FFMPEG_PREFIX" "$LIBPLACEBO_PREFIX")
 if [[ -n "${brew_prefix:-}" && -d "$brew_prefix/opt/sdl3" ]]; then
   package_prefixes+=("$brew_prefix/opt/sdl3")
 fi
