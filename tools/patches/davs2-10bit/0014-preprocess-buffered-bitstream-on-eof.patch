@@ -1,0 +1,10 @@
+diff --git a/source/common/davs2.cc b/source/common/davs2.cc
+--- a/source/common/davs2.cc
++++ b/source/common/davs2.cc
+@@ -749,5 +749,6 @@ davs2_decoder_flush(void *decoder, davs2_seq_info_t *headerset, davs2_picture_t *out_frame)
+     if (mgr->es_unit != NULL && mgr->es_unit->len >= 4) {
+         es_unit_t *es_unit = mgr->es_unit;
+         mgr->es_unit = NULL;
++        es_unit->len = bs_dispose_pseudo_code(es_unit->data, es_unit->data, es_unit->len);
+         decoder_decode_es_unit(mgr, es_unit);
+     }
