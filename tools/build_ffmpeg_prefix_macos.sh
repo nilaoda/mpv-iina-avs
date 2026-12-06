@@ -208,6 +208,7 @@ DAVS2_SEQ_DISPLAY_COLOR_PATCH_PATH="$LOCAL_PATCH_ROOT/davs2-10bit/0010-export-se
 DAVS2_ASM_FIX_PATCH_PATH="$LOCAL_PATCH_ROOT/davs2-10bit/0011-enable-asm-intrinsics-on-macos.patch"
 DAVS2_X86_DISPATCH_PATCH_PATH="$LOCAL_PATCH_ROOT/davs2-10bit/0012-x86-build-avx-codepaths-as-dispatch-only.patch"
 DAVS2_X86_MC_PATCH_PATH="$LOCAL_PATCH_ROOT/davs2-10bit/0013-x86-10bit-motion-compensation.patch"
+DAVS2_EOF_PATCH_PATH="$LOCAL_PATCH_ROOT/davs2-10bit/0014-preprocess-buffered-bitstream-on-eof.patch"
 DAVS2_ENABLE_EXPERIMENTAL_MC_INTERP="${DAVS2_ENABLE_EXPERIMENTAL_MC_INTERP:-1}"
 if [[ "$TARGET_ARCH" == "arm64" ]]; then
   FFMPEG_EXTRA_CFLAGS_DEFAULT="$(resolve_apple_silicon_extra_cflags_default "${FFMPEG_APPLE_MCPU:-${APPLE_SILICON_DISTRIBUTION_MCPU:-apple-m1}}")"
@@ -472,6 +473,7 @@ if [[ "$LICENSE_FLAVOR" == "gpl" ]]; then
     davs2_patch_paths+=("$DAVS2_X86_MC_PATCH_PATH")
   fi
   davs2_patch_paths+=("$DAVS2_SEQ_DISPLAY_COLOR_PATCH_PATH")
+  davs2_patch_paths+=("$DAVS2_EOF_PATCH_PATH")
 
   for patch_path in "${davs2_patch_paths[@]}"; do
     if [[ ! -f "$patch_path" ]]; then

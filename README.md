@@ -275,6 +275,10 @@ media bundle before building the matching IINA change.
   - enables compiler vectorization only for `common/mc.o`, including Apple Clang's GNU-compatible flag handling
   - retains scalar interpolation on CPUs without AVX2; arm64 keeps its NEON stack
 
+- `tools/patches/davs2-10bit/0014-preprocess-buffered-bitstream-on-eof.patch`
+  - removes AVS2 pseudo start-code bits from the buffered bitstream before EOF decoding, matching the normal packet path and preventing tail-frame corruption when the stream ends without a sequence-end code
+  - applied on both arm64 and x86-64; preprocessing stays inside the decoder and does not change the media file
+
 - `tools/patches/ffmpeg/0002-libdavs2-export-sequence-display-color-metadata.patch`
   - makes FFmpeg's `libdavs2` wrapper consume the additional AVS2 sequence-display metadata exported by the local `davs2-10bit` patch stack
   - maps AVS2 range / primaries / transfer / matrix values onto FFmpeg `AVCodecContext` and `AVFrame` color fields
